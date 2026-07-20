@@ -20,8 +20,6 @@
 
 #include "mujoco_ros2_control/mujoco_rendering.hpp"
 
-#include "sensor_msgs/image_encodings.hpp"
-
 namespace mujoco_ros2_control
 {
 MujocoRendering *MujocoRendering::instance_ = nullptr;

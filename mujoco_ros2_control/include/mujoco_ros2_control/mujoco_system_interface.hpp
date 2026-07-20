@@ -34,10 +34,11 @@ class MujocoSystemInterface : public hardware_interface::SystemInterface
 {
 public:
   virtual bool init_sim(
-    mjModel *mujoco_model, mjData *mujoco_data, const urdf::Model &urdf_model,
-    const hardware_interface::HardwareInfo &hardware_info) = 0;
+    rclcpp::Node::SharedPtr &node, mjModel *mujoco_model, mjData *mujoco_data,
+    const urdf::Model &urdf_model, const hardware_interface::HardwareInfo &hardware_info) = 0;
 
 protected:
+  rclcpp::Node::SharedPtr node_;  // TODO(sangteak601): need node?
 };
 }  // namespace mujoco_ros2_control
 
