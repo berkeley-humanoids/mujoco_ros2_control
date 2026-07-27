@@ -44,7 +44,8 @@ hardware_interface::return_type MujocoSystem::read(
   {
     joint_state.position = mj_data_->qpos[joint_state.mj_pos_adr];
     joint_state.velocity = mj_data_->qvel[joint_state.mj_vel_adr];
-    joint_state.effort = mj_data_->qfrc_applied[joint_state.mj_vel_adr];
+    joint_state.effort = mj_data_->qfrc_actuator[joint_state.mj_vel_adr] +
+                         mj_data_->qfrc_applied[joint_state.mj_vel_adr];
   }
 
   // IMU Sensor data
@@ -106,6 +107,21 @@ hardware_interface::return_type MujocoSystem::write(
   // Joint states
   for (auto &joint_state : joint_states_)
   {
+    if (joint_state.mj_actuator_id >= 0)
+    {
+      const int actuator_id = joint_state.mj_actuator_id;
+      mj_model_->actuator_gainprm[actuator_id * mjNGAIN + 0] = joint_state.stiffness_command;
+      mj_model_->actuator_biasprm[actuator_id * mjNBIAS + 1] = -joint_state.stiffness_command;
+      mj_model_->actuator_biasprm[actuator_id * mjNBIAS + 2] = -joint_state.damping_command;
+      mj_data_->ctrl[actuator_id] = joint_state.position_command;
+      // the servo holds the feedback half of the PD; only the feedforward is left
+      mj_data_->qfrc_applied[joint_state.mj_vel_adr] =
+        clamp(
+          joint_state.effort_command +
+            joint_state.damping_command * joint_state.velocity_command,
+          -joint_state.joint_limits.max_effort, joint_state.joint_limits.max_effort);
+      continue;
+    }
     const double cmd =
       joint_state.stiffness_command * (joint_state.position_command - joint_state.position) +
       joint_state.damping_command * (joint_state.velocity_command - joint_state.velocity) +
@@ -155,6 +171,24 @@ void MujocoSystem::register_joints(
     joint_state.mj_joint_type = mj_model_->jnt_type[mujoco_joint_id];
     joint_state.mj_pos_adr = mj_model_->jnt_qposadr[mujoco_joint_id];
     joint_state.mj_vel_adr = mj_model_->jnt_dofadr[mujoco_joint_id];
+
+    for (int actuator_id = 0; actuator_id < mj_model_->nu; ++actuator_id)
+    {
+      if (mj_model_->actuator_trntype[actuator_id] == mjtTrn::mjTRN_JOINT &&
+          mj_model_->actuator_trnid[actuator_id * 2] == mujoco_joint_id)
+      {
+        joint_state.mj_actuator_id = actuator_id;
+        mj_model_->actuator_gaintype[actuator_id] = mjtGain::mjGAIN_FIXED;
+        mj_model_->actuator_biastype[actuator_id] = mjtBias::mjBIAS_AFFINE;
+        break;
+      }
+    }
+    if (joint_state.mj_actuator_id == -1)
+    {
+      RCLCPP_WARN_STREAM(
+        logger_, "No actuator transmits to joint '"
+                   << joint.name << "'; applying the PD as a generalized force instead.");
+    }
 
     joint_states_.at(joint_index) = joint_state;
     JointState &last_joint_state = joint_states_.at(joint_index);
