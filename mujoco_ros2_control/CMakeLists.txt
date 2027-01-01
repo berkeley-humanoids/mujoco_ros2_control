@@ -19,7 +19,6 @@ find_package(pluginlib REQUIRED)
 find_package(controller_manager REQUIRED)
 find_package(joint_limits REQUIRED)
 find_package(urdf REQUIRED)
-find_package(glfw3 REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(mujoco_sim_ros2 REQUIRED)
 find_package(mujoco_ament REQUIRED)
@@ -33,7 +32,6 @@ set(THIS_PACKAGE_DEPENDS
     controller_manager
     joint_limits
     urdf
-    glfw3
     mujoco_sim_ros2
     mujoco_ament
     nav_msgs
