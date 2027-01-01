@@ -131,18 +131,15 @@ void MujocoRos2Control::init()
 
   for (int i = 0; i < mj_model_->nsensor; i++)
   {
+    if (!is_site_pose(i)) continue;
     std::string sensor_site = mj_id2name(mj_model_, mjOBJ_SITE, mj_model_->sensor_objid[i]);
-    if (
-      mj_model_->sensor_type[i] == mjSENS_FRAMEPOS || mj_model_->sensor_type[i] == mjSENS_FRAMEQUAT)
+    if (odom_publishers_.find(sensor_site) == odom_publishers_.end())
     {
-      if (odom_publishers_.find(sensor_site) == odom_publishers_.end())
-      {
-        odom_publishers_.insert(
-          std::make_pair(
-            sensor_site, node_->create_publisher<nav_msgs::msg::Odometry>(sensor_site, 10)));
-        odom_msgs_.insert(std::make_pair(sensor_site, nav_msgs::msg::Odometry()));
-        RCLCPP_INFO_STREAM(logger_, "Setting up publisher for position sensor: " << sensor_site);
-      }
+      odom_publishers_.insert(
+        std::make_pair(
+          sensor_site, node_->create_publisher<nav_msgs::msg::Odometry>(sensor_site, 10)));
+      odom_msgs_.insert(std::make_pair(sensor_site, nav_msgs::msg::Odometry()));
+      RCLCPP_INFO_STREAM(logger_, "Setting up publisher for position sensor: " << sensor_site);
     }
   }
 
@@ -232,11 +229,19 @@ void MujocoRos2Control::publish_sim_time(rclcpp::Time sim_time)
   clock_publisher_->publish(sim_time_msg);
 }
 
+bool MujocoRos2Control::is_site_pose(int i) const
+{
+  return (mj_model_->sensor_type[i] == mjSENS_FRAMEPOS ||
+          mj_model_->sensor_type[i] == mjSENS_FRAMEQUAT) &&
+         mj_model_->sensor_objtype[i] == mjOBJ_SITE;
+}
+
 void MujocoRos2Control::publish_poses(rclcpp::Time sim_time)
 {
-  int index = 0;
   for (int i = 0; i < mj_model_->nsensor; i++)
   {
+    if (!is_site_pose(i)) continue;
+    const int index = mj_model_->sensor_adr[i];
     std::string sensor_site = mj_id2name(mj_model_, mjOBJ_SITE, mj_model_->sensor_objid[i]);
     auto &pose_msg = odom_msgs_.at(sensor_site);
     pose_msg.header.stamp = sim_time;
@@ -254,7 +259,6 @@ void MujocoRos2Control::publish_poses(rclcpp::Time sim_time)
       pose_msg.pose.pose.orientation.y = mj_data_->sensordata[index + 2];
       pose_msg.pose.pose.orientation.z = mj_data_->sensordata[index + 3];
     }
-    index += mj_model_->sensor_dim[i];
   }
   for (const auto &pose_publisher : odom_publishers_)
   {
