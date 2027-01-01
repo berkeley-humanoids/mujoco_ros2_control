@@ -19,7 +19,6 @@ find_package(pluginlib REQUIRED)
 find_package(controller_manager REQUIRED)
 find_package(joint_limits REQUIRED)
 find_package(urdf REQUIRED)
-find_package(glfw3 REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(mujoco_sim_ros2 REQUIRED)
 find_package(mujoco_ament REQUIRED)
@@ -33,7 +32,6 @@ set(THIS_PACKAGE_DEPENDS
     controller_manager
     joint_limits
     urdf
-    glfw3
     mujoco_sim_ros2
     mujoco_ament
     nav_msgs
@@ -66,11 +64,16 @@ install(TARGETS
     LIBRARY DESTINATION lib
     RUNTIME DESTINATION bin
 )
+install(FILES ../LICENSE DESTINATION share/${PROJECT_NAME})
 
 if (BUILD_TESTING)
     set(ament_cmake_clang_format_CONFIG_FILE "${CMAKE_SOURCE_DIR}/../.clang-format")
     find_package(ament_lint_auto REQUIRED)
     ament_lint_auto_find_test_dependencies()
+
+    find_package(ament_cmake_gtest REQUIRED)
+    ament_add_gtest(test_mujoco_system test/test_mujoco_system.cpp)
+    target_link_libraries(test_mujoco_system mujoco_system_plugins)
 endif ()
 
 pluginlib_export_plugin_description_file(mujoco_ros2_control mujoco_system_plugins.xml)

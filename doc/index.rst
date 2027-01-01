@@ -68,13 +68,6 @@ For a force torque sensor, we map both a force sensor and a torque sensor in the
 The name of each sensor should be ``sensor_name`` + ``_force`` and ``sensor_name`` + ``_torque``.
 For example, if you have a force torque sensor called ``my_sensor``, you need to create ``my_sensor_force`` and ``my_sensor_torque`` in MJCF.
 
-The drivers additionally support simulated RGB-D cameras for publishing simulated color images and depth maps.
-Cameras must be given a name and be attached to a joint called ``<name>_optical_frame``.
-The camera_info, color, and depth images will be published to topics called ``<name>/camera_info``,
-``<name>/color``, and ``<name>/depth``, repectively.
-Also note that MuJuCo's conventions for cameras are different than ROS's, and which must be accounted for.
-An overview is available through the "camera" demo.
-
 For additional information refer to the ``mujoco_ros2_control_demos/mujoco_models`` for examples.
 
 Specify the location of Mujoco models and the controller configuration file

@@ -51,6 +51,8 @@ public:
 private:
   void publish_sim_time(rclcpp::Time sim_time);
   void publish_poses(rclcpp::Time sim_time);
+  // True for a framepos or framequat sensor on a site.
+  bool is_site_pose(int i) const;
 
   rclcpp::Node::SharedPtr node_;  // TODO(sangteak601): delete node
   rclcpp::NodeOptions cm_node_option_;
