@@ -21,11 +21,14 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "mujoco_ros2_control/mujoco_system.hpp"
 
+using hardware_interface::ComponentInfo;
 using hardware_interface::HardwareInfo;
+using hardware_interface::InterfaceInfo;
 
 namespace
 {
@@ -47,9 +50,20 @@ constexpr char kModel[] = R"(
       <body>
         <joint name="shoulder" axis="0 1 0"/>
         <geom size="0.1" mass="1"/>
+        <site name="tip"/>
       </body>
     </worldbody>
     <actuator><position name="shoulder" joint="shoulder" forcerange="-17 17"/></actuator>
+    <sensor>
+      <force name="hand_force" site="tip"/>
+      <torque name="hand_torque" site="tip"/>
+      <framequat name="a_quat" objtype="site" objname="tip"/>
+      <gyro name="a_gyro" site="tip"/>
+      <accelerometer name="a_accel" site="tip"/>
+      <framequat name="b_quat" objtype="site" objname="tip"/>
+      <gyro name="b_gyro" site="tip"/>
+      <accelerometer name="b_accel" site="tip"/>
+    </sensor>
   </mujoco>)";
 
 mjModel *compile()
@@ -109,4 +123,27 @@ TEST_F(MujocoSystemTest, LimitsTheSumOfFeedbackAndFeedforward)
   EXPECT_NEAR(torque({0.3, 0.0, 20.0, 100.0, 0.0}), 17.0, 1e-9);
   EXPECT_NEAR(torque({-0.3, 0.0, 10.0, 100.0, 0.0}), -17.0, 1e-9);
   EXPECT_NEAR(torque({0.0, 2.0, 1.0, 0.0, 3.0}), 7.0, 1e-9);
+}
+
+TEST_F(MujocoSystemTest, ReadsSeveralSensorsOfBothKinds)
+{
+  HardwareInfo info;
+  for (const std::string name : {"hand_fts", "a_imu", "b_imu"})
+  {
+    ComponentInfo sensor;
+    sensor.name = name;
+    InterfaceInfo interface;
+    interface.name = name == "hand_fts" ? "force.z" : "orientation.w";
+    sensor.state_interfaces.push_back(interface);
+    info.sensors.push_back(sensor);
+  }
+  init(info);
+  const auto states = system_.export_state_interfaces();
+  ASSERT_EQ(states.size(), 3u);
+
+  mj_forward(model_, data_);
+  system_.read(rclcpp::Time(), period_);
+  EXPECT_NEAR(states[0].get_optional().value(), -data_->sensordata[2], 1e-9);
+  EXPECT_NEAR(states[1].get_optional().value(), 1.0, 1e-9);
+  EXPECT_NEAR(states[2].get_optional().value(), 1.0, 1e-9);
 }

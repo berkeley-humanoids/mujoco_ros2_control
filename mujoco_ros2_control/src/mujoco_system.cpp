@@ -246,6 +246,10 @@ void MujocoSystem::register_sensors(
 {
   // Assuming force/torque sensor end with "_fts" in the name,
   // and IMU sensor end with "_imu" in the name
+
+  // The state interfaces point into these vectors, so they must not grow later.
+  ft_sensor_data_.reserve(hardware_info.sensors.size());
+  imu_sensor_data_.reserve(hardware_info.sensors.size());
   for (size_t sensor_index = 0; sensor_index < hardware_info.sensors.size(); sensor_index++)
   {
     auto sensor = hardware_info.sensors.at(sensor_index);
@@ -274,7 +278,7 @@ void MujocoSystem::register_sensors(
       sensor_data.torque.mj_sensor_index = mj_model_->sensor_adr[torque_sensor_id];
 
       ft_sensor_data_.push_back(sensor_data);
-      auto &last_sensor_data = ft_sensor_data_.at(sensor_index);
+      auto &last_sensor_data = ft_sensor_data_.back();
 
       for (const auto &state_if : sensor.state_interfaces)
       {
@@ -336,7 +340,7 @@ void MujocoSystem::register_sensors(
       sensor_data.linear_acceleration.mj_sensor_index = mj_model_->sensor_adr[accel_id];
 
       imu_sensor_data_.push_back(sensor_data);
-      auto &last_sensor_data = imu_sensor_data_.at(sensor_index);
+      auto &last_sensor_data = imu_sensor_data_.back();
 
       for (const auto &state_if : sensor.state_interfaces)
       {
