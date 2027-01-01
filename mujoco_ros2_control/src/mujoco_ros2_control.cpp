@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
+#include <cmath>
 #include <memory>
 
 #include "hardware_interface/component_parser.hpp"
@@ -193,16 +194,12 @@ void MujocoRos2Control::init()
 void MujocoRos2Control::update()
 {
   // Get the simulation time and period
-  auto sim_time = mj_data_->time;
-  int sim_time_sec = static_cast<int>(sim_time);
-  int sim_time_nanosec = static_cast<int>((sim_time - sim_time_sec) * 1000000000);
-
-  rclcpp::Time sim_time_ros(sim_time_sec, sim_time_nanosec, RCL_ROS_TIME);
+  const auto now_ns = static_cast<int64_t>(std::llround(mj_data_->time * 1e9));
+  const rclcpp::Time sim_time_ros(now_ns, RCL_ROS_TIME);
   rclcpp::Duration sim_period = sim_time_ros - last_update_sim_time_ros_;
   if (
     rcl_set_ros_time_override(
-      controller_manager_->get_trigger_clock()->get_clock_handle(),
-      static_cast<rcl_time_point_value_t>(sim_time * 1e9)) != RCL_RET_OK)
+      controller_manager_->get_trigger_clock()->get_clock_handle(), now_ns) != RCL_RET_OK)
   {
     RCLCPP_ERROR(logger_, "rcl_set_ros_time_override failed: %s", rcl_get_error_string().str);
     rcl_reset_error();
