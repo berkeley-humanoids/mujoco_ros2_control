@@ -114,12 +114,9 @@ hardware_interface::return_type MujocoSystem::write(
       mj_model_->actuator_biasprm[actuator_id * mjNBIAS + 1] = -joint_state.stiffness_command;
       mj_model_->actuator_biasprm[actuator_id * mjNBIAS + 2] = -joint_state.damping_command;
       mj_data_->ctrl[actuator_id] = joint_state.position_command;
-      // the servo holds the feedback half of the PD; only the feedforward is left
-      mj_data_->qfrc_applied[joint_state.mj_vel_adr] =
-        clamp(
-          joint_state.effort_command +
-            joint_state.damping_command * joint_state.velocity_command,
-          -joint_state.joint_limits.max_effort, joint_state.joint_limits.max_effort);
+      // the feedforward is part of the actuator force, so that forcerange limits the sum
+      mj_model_->actuator_biasprm[actuator_id * mjNBIAS + 0] =
+        joint_state.effort_command + joint_state.damping_command * joint_state.velocity_command;
       continue;
     }
     const double cmd =

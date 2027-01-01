@@ -71,6 +71,10 @@ if (BUILD_TESTING)
     set(ament_cmake_clang_format_CONFIG_FILE "${CMAKE_SOURCE_DIR}/../.clang-format")
     find_package(ament_lint_auto REQUIRED)
     ament_lint_auto_find_test_dependencies()
+
+    find_package(ament_cmake_gtest REQUIRED)
+    ament_add_gtest(test_mujoco_system test/test_mujoco_system.cpp)
+    target_link_libraries(test_mujoco_system mujoco_system_plugins)
 endif ()
 
 pluginlib_export_plugin_description_file(mujoco_ros2_control mujoco_system_plugins.xml)
